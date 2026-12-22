@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mino | Electric Guitarist & Live Creator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        darkBg: '#09090b',
+                        cardBg: '#121216',
+                        neonCyan: '#06b6d4',
+                        neonPurple: '#a855f7',
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'equalizer': 'eq 0.8s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        eq: {
+                            '0%': { height: '20%' },
+                            '100%': { height: '100%' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Kustomisasi Scrollbar & Efek Cahaya */
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            overflow-x: hidden;
+        }
+
+        .glass-card {
+            background: rgba(18, 18, 22, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .neon-glow-cyan {
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.25);
+        }
+
+        .neon-glow-purple {
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.25);
+        }
+
+        /* Animasi Equalizer Bar */
+        .eq-bar {
+            width: 3px;
+            background: linear-gradient(to top, #06b6d4, #a855f7);
+            border-radius: 9999px;
+            transition: height 0.15s ease;
+        }
+        
+        .playing .eq-bar-1 { animation: eq 0.5s ease-in-out infinite alternate; }
+        .playing .eq-bar-2 { animation: eq 0.7s ease-in-out infinite alternate 0.2s; }
+        .playing .eq-bar-3 { animation: eq 0.4s ease-in-out infinite alternate 0.1s; }
+        .playing .eq-bar-4 { animation: eq 0.6s ease-in-out infinite alternate 0.3s; }
+        .playing .eq-bar-5 { animation: eq 0.55s ease-in-out infinite alternate 0.15s; }
+
+        /* Smooth Accordion untuk Gear */
+        .gear-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease;
+            opacity: 0;
+        }
+        .gear-item.active .gear-content {
+            max-height: 220px;
+            opacity: 1;
+        }
+        .gear-item.active .gear-chevron {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body class="min-h-screen relative selection:bg-cyan-500/30 selection:text-cyan-200 pb-16">
+
+    <!-- Latar Belakang Ambient Glow -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div class="absolute -top-24 -left-24 w-80 h-80 bg-cyan-500/15 rounded-full blur-[100px]"></div>
+        <div class="absolute top-1/3 -right-24 w-80 h-80 bg-purple-600/15 rounded-full blur-[110px]"></div>
+        <div class="absolute bottom-0 left-1/4 w-96 h-96 bg-cyan-600/10 rounded-full blur-[120px]"></div>
+    </div>
+
+    <!-- Container Utama -->
+    <main class="relative z-10 max-w-lg mx-auto px-4 pt-6 sm:pt-10">
+
+        <!-- Top Action Bar: Salin Link & Mode Edit -->
+        <div class="flex items-center justify-between mb-6">
+            <button onclick="copyBioLink()" class="flex items-center gap-2 px-3.5 py-2 rounded-full glass-card hover:border-cyan-500/50 text-xs font-medium text-zinc-300 hover:text-cyan-300 transition active:scale-95">
+                <i class="fa-solid fa-link text-cyan-400"></i>
+                <span id="copyBtnText">Salin Link</span>
+            </button>
+
+            <button onclick="toggleEditModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-full glass-card hover:border-purple-500/50 text-xs font-medium text-zinc-300 hover:text-purple-300 transition active:scale-95">
+                <i class="fa-solid fa-pen-to-square text-purple-400"></i>
+                <span>Kustomisasi Profil</span>
+            </button>
+        </div>
+
+        <!-- 1. BAGIAN PROFIL -->
+        <section class="text-center mb-7">
+            <div class="relative inline-block mb-4 group">
+                <!-- Cincin Neon Berputar Halus -->
+                <div class="absolute -inset-1 bg-gradient-to-tr from-cyan-400 via-purple-500 to-cyan-400 rounded-full blur-sm opacity-75 group-hover:opacity-100 transition duration-500"></div>
+                <div class="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden border-2 border-zinc-900 bg-zinc-800">
+                    <!-- Avatar Gitaris dengan Fallback SVG/Placeholder -->
+                    <img id="profileAvatar" 
+                         src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80" 
+                         onerror="this.onerror=null; this.src='https://placehold.co/300x300/121216/06b6d4?text=GUITARIST';"
+                         alt="Foto Profil Gitaris" 
+                         class="w-full h-full object-cover">
+                </div>
+                <!-- Status Dot -->
+                <span title="Siap Jamming!" class="absolute bottom-1 right-1 w-5 h-5 bg-emerald-500 border-4 border-[#09090b] rounded-full"></span>
+            </div>
+
+            <!-- Nama & Badge -->
+            <div class="flex flex-wrap items-center justify-center gap-2 mb-1.5">
+                <h1 id="displayName" class="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white">Mino</h1>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gradient-to-r from-cyan-500/20 to-purple-500/20 text-cyan-300 border border-cyan-500/30">
+                    <i class="fa-solid fa-bolt text-[10px] text-cyan-400"></i> Live Creator
+                </span>
+            </div>
+
+            <p id="displayUsername" class="text-xs text-zinc-400 font-medium mb-3">@sysprogg</p>
+
+            <!-- Bio Singkat -->
+            <p id="displayBio" class="text-sm text-zinc-300 max-w-sm mx-auto leading-relaxed">
+                Electric Guitarist | Live Sessions &amp; Tone Explorations 🎸✨ Request lagu &amp; ngobrolin gear tiap malam!
+            </p>
+        </section>
+
+        <!-- 2. STATUS LIVE & JADWAL TIKTOK LIVE -->
+        <section class="glass-card rounded-2xl p-4 sm:p-5 mb-6 relative overflow-hidden border-l-4 border-l-cyan-400">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                        </span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-rose-400">TikTok Live Schedule</span>
+                    </div>
+                    <h2 class="font-display text-base sm:text-lg font-bold text-white">Sesi Jamming &amp; Request Lagu</h2>
+                </div>
+
+                <a href="https://www.tiktok.com" target="_blank" rel="noopener noreferrer" 
+                   class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-semibold transition">
+                    <i class="fa-brands fa-tiktok"></i>
+                    <span>Live on TikTok</span>
+                </a>
+            </div>
+
+            <!-- Grid Jadwal Mingguan -->
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-2.5 text-center">
+                    <p class="text-[11px] text-zinc-400 font-medium">RABU</p>
+                    <p class="text-xs sm:text-sm font-bold text-cyan-300 mt-0.5">21.30 WIB</p>
+                    <p class="text-[10px] text-zinc-500 mt-0.5">Rock &amp; Blues</p>
+                </div>
+                <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-2.5 text-center">
+                    <p class="text-[11px] text-zinc-400 font-medium">KAMIS</p>
+                    <p class="text-xs sm:text-sm font-bold text-purple-300 mt-0.5">21.30 WIB</p>
+                    <p class="text-[10px] text-zinc-500 mt-0.5">Neo-Soul / Lo-Fi</p>
+                </div>
+                <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-2.5 text-center">
+                    <p class="text-[11px] text-zinc-400 font-medium">JUMAT</p>
+                    <p class="text-xs sm:text-sm font-bold text-cyan-300 mt-0.5">21.30 WIB</p>
+                    <p class="text-[10px] text-zinc-500 mt-0.5">Full Request</p>
+                </div>
+            </div>
+
+            <!-- Tombol Pengingat Live -->
+            <button id="reminderBtn" onclick="toggleReminder()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-500/20 to-purple-500/20 hover:from-cyan-500/30 hover:to-purple-500/30 border border-cyan-500/30 text-xs sm:text-sm font-semibold text-cyan-200 flex items-center justify-center gap-2 transition active:scale-[0.99]">
+                <i id="reminderIcon" class="fa-regular fa-bell"></i>
+                <span id="reminderText">Ingatkan Saya Saat Mulai Live</span>
+            </button>
+        </section>
+
+        <!-- 3. PEMUTAR AUDIO / PREVIEW PORTOFOLIO MUSIK -->
+        <section class="glass-card rounded-2xl p-4 sm:p-5 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-display text-base font-bold text-white leading-tight">Guitar Riff &amp; Tone Showcase</h2>
+                        <p class="text-[11px] text-zinc-400">Klik tombol Play untuk mendengar sampel synth-guitar</p>
+                    </div>
+                </div>
+                <span class="text-[10px] font-mono px-2 py-1 rounded bg-zinc-900 text-cyan-400 border border-zinc-800">WEB AUDIO</span>
+            </div>
+
+            <!-- Daftar Track -->
+            <div class="space-y-2.5" id="trackList">
+                <!-- Track 1 -->
+                <div class="track-card bg-zinc-900/75 hover:bg-zinc-900 border border-zinc-800/90 rounded-xl p-3 transition flex items-center justify-between gap-3" data-track="0">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button onclick="toggleTrack(0)" class="play-btn w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-cyan-500 to-purple-600 text-white flex items-center justify-center shadow-lg hover:scale-105 transition active:scale-95" aria-label="Putar Midnight Neon">
+                            <i class="fa-solid fa-play text-xs ml-0.5"></i>
+                        </button>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-semibold text-zinc-100 truncate">Midnight Neon (Neo-Soul Riff)</h3>
+                            <p class="text-[11px] text-zinc-400 truncate">Am9 - Dm9 - G13 • Clean Chorus Tone</p>
+                        </div>
+                    </div>
+                    <!-- Visualizer & Durasi -->
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="eq-container flex items-end gap-0.5 h-5 w-6 justify-center">
+                            <span class="eq-bar eq-bar-1 h-1.5"></span>
+                            <span class="eq-bar eq-bar-2 h-3"></span>
+                            <span class="eq-bar eq-bar-3 h-2"></span>
+                            <span class="eq-bar eq-bar-4 h-4"></span>
+                            <span class="eq-bar eq-bar-5 h-2"></span>
+                        </div>
+                        <span class="text-xs font-mono text-zinc-400">0:12</span>
+                    </div>
+                </div>
+
+                <!-- Track 2 -->
+                <div class="track-card bg-zinc-900/75 hover:bg-zinc-900 border border-zinc-800/90 rounded-xl p-3 transition flex items-center justify-between gap-3" data-track="1">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button onclick="toggleTrack(1)" class="play-btn w-10 h-10 shrink-0 rounded-full bg-zinc-800 hover:bg-cyan-500/20 border border-zinc-700 text-cyan-300 flex items-center justify-center transition active:scale-95" aria-label="Putar Cyber Shred">
+                            <i class="fa-solid fa-play text-xs ml-0.5"></i>
+                        </button>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-semibold text-zinc-100 truncate">Cyberpunk Overdrive Lead</h3>
+                            <p class="text-[11px] text-zinc-400 truncate">E Phrygian Dominant • High-Gain Lead</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="eq-container flex items-end gap-0.5 h-5 w-6 justify-center">
+                            <span class="eq-bar eq-bar-1 h-1.5"></span>
+                            <span class="eq-bar eq-bar-2 h-3"></span>
+                            <span class="eq-bar eq-bar-3 h-2"></span>
+                            <span class="eq-bar eq-bar-4 h-4"></span>
+                            <span class="eq-bar eq-bar-5 h-2"></span>
+                        </div>
+                        <span class="text-xs font-mono text-zinc-400">0:10</span>
+                    </div>
+                </div>
+
+                <!-- Track 3 -->
+                <div class="track-card bg-zinc-900/75 hover:bg-zinc-900 border border-zinc-800/90 rounded-xl p-3 transition flex items-center justify-between gap-3" data-track="2">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button onclick="toggleTrack(2)" class="play-btn w-10 h-10 shrink-0 rounded-full bg-zinc-800 hover:bg-cyan-500/20 border border-zinc-700 text-cyan-300 flex items-center justify-center transition active:scale-95" aria-label="Putar Rainy Jakarta Lo-Fi">
+                            <i class="fa-solid fa-play text-xs ml-0.5"></i>
+                        </button>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-semibold text-zinc-100 truncate">Hujan Senja (Ambient Loop)</h3>
+                            <p class="text-[11px] text-zinc-400 truncate">Fmaj7 - Em7 • Shimmer Reverb + Delay</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="eq-container flex items-end gap-0.5 h-5 w-6 justify-center">
+                            <span class="eq-bar eq-bar-1 h-1.5"></span>
+                            <span class="eq-bar eq-bar-2 h-3"></span>
+                            <span class="eq-bar eq-bar-3 h-2"></span>
+                            <span class="eq-bar eq-bar-4 h-4"></span>
+                            <span class="eq-bar eq-bar-5 h-2"></span>
+                        </div>
+                        <span class="text-xs font-mono text-zinc-400">0:14</span>
+                    </div>
+                </div>
+
+                <!-- Track 4 -->
+                <div class="track-card bg-zinc-900/75 hover:bg-zinc-900 border border-zinc-800/90 rounded-xl p-3 transition flex items-center justify-between gap-3" data-track="3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button onclick="toggleTrack(3)" class="play-btn w-10 h-10 shrink-0 rounded-full bg-zinc-800 hover:bg-cyan-500/20 border border-zinc-700 text-cyan-300 flex items-center justify-center transition active:scale-95" aria-label="Putar Blues Lick">
+                            <i class="fa-solid fa-play text-xs ml-0.5"></i>
+                        </button>
+                        <div class="min-w-0">
+                            <h3 class="text-sm font-semibold text-zinc-100 truncate">Late Night Blues Pentatonic</h3>
+                            <p class="text-[11px] text-zinc-400 truncate">A Minor Blues • Tube Screamer Crunch</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div class="eq-container flex items-end gap-0.5 h-5 w-6 justify-center">
+                            <span class="eq-bar eq-bar-1 h-1.5"></span>
+                            <span class="eq-bar eq-bar-2 h-3"></span>
+                            <span class="eq-bar eq-bar-3 h-2"></span>
+                            <span class="eq-bar eq-bar-4 h-4"></span>
+                            <span class="eq-bar eq-bar-5 h-2"></span>
+                        </div>
+                        <span class="text-xs font-mono text-zinc-400">0:11</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. GEAR & SETUP SHOWCASE (Expandable Accordion) -->
+        <section class="glass-card rounded-2xl p-4 sm:p-5 mb-6">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-guitar text-cyan-400"></i>
+                    <h2 class="font-display text-base font-bold text-white">Gear &amp; Live Rig Setup</h2>
+                </div>
+                <span class="text-[11px] text-zinc-400">Klik untuk detail</span>
+            </div>
+
+            <div class="space-y-2">
+                <!-- Gear 1 -->
+                <div class="gear-item bg-zinc-900/70 border border-zinc-800 rounded-xl overflow-hidden">
+                    <button onclick="toggleGear(this)" class="w-full p-3.5 text-left flex items-center justify-between hover:bg-zinc-800/50 transition">
+                        <div class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-bolt"></i>
+                            </span>
+                            <div>
+                                <p class="text-xs sm:text-sm font-semibold text-zinc-100">Electric Guitar</p>
+                                <p class="text-[11px] text-zinc-400">Ibanez AZ2402 Prestige — Tri-Fade Burst</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-xs text-zinc-500 gear-chevron transition-transform duration-300"></i>
+                    </button>
+                    <div class="gear-content px-3.5 pb-3.5">
+                        <div class="pt-2 border-t border-zinc-800/80 text-xs text-zinc-300 space-y-1">
+                            <p>• <span class="text-zinc-400">Pickup:</span> Seymour Duncan Hyperion (H-H) dengan dyna-MIX10</p>
+                            <p>• <span class="text-zinc-400">Senar:</span> Elixir Optiweb 0.09 - 0.42</p>
+                            <p>• <span class="text-zinc-400">Karakter:</span> Sangat fleksibel untuk Neo-Soul bersih hingga Lead Modern.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gear 2 -->
+                <div class="gear-item bg-zinc-900/70 border border-zinc-800 rounded-xl overflow-hidden">
+                    <button onclick="toggleGear(this)" class="w-full p-3.5 text-left flex items-center justify-between hover:bg-zinc-800/50 transition">
+                        <div class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-microchip"></i>
+                            </span>
+                            <div>
+                                <p class="text-xs sm:text-sm font-semibold text-zinc-100">Multi-Effects &amp; Amp Sim</p>
+                                <p class="text-[11px] text-zinc-400">Neural DSP Quad Cortex &amp; Archetype Cory Wong</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-xs text-zinc-500 gear-chevron transition-transform duration-300"></i>
+                    </button>
+                    <div class="gear-content px-3.5 pb-3.5">
+                        <div class="pt-2 border-t border-zinc-800/80 text-xs text-zinc-300 space-y-1">
+                            <p>• <span class="text-zinc-400">Main Preset:</span> Fender Twin Reverb Clean + Dumble Overdrive</p>
+                            <p>• <span class="text-zinc-400">IR Cabinet:</span> OwnHammer 2x12 Alnico Blue</p>
+                            <p>• <span class="text-zinc-400">Efek Favorit:</span> Dual Stereo Delay + Shimmer Reverb</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gear 3 -->
+                <div class="gear-item bg-zinc-900/70 border border-zinc-800 rounded-xl overflow-hidden">
+                    <button onclick="toggleGear(this)" class="w-full p-3.5 text-left flex items-center justify-between hover:bg-zinc-800/50 transition">
+                        <div class="flex items-center gap-3">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-xs">
+                                <i class="fa-solid fa-wave-square"></i>
+                            </span>
+                            <div>
+                                <p class="text-xs sm:text-sm font-semibold text-zinc-100">Audio Interface &amp; Live Routing</p>
+                                <p class="text-[11px] text-zinc-400">Focusrite Scarlett 4i4 (4th Gen) + OBS Loopback</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-xs text-zinc-500 gear-chevron transition-transform duration-300"></i>
+                    </button>
+                    <div class="gear-content px-3.5 pb-3.5">
+                        <div class="pt-2 border-t border-zinc-800/80 text-xs text-zinc-300 space-y-1">
+                            <p>• <span class="text-zinc-400">Sample Rate:</span> 48kHz / 24-bit Ultra Low Latency</p>
+                            <p>• <span class="text-zinc-400">Mic Vokal/Talkback:</span> Shure SM7B + Cloudlifter</p>
+                            <p>• <span class="text-zinc-400">Stream Setup:</span> Direct Stereo Mix ke TikTok Live Studio</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. TOMBOL TAUTAN UTAMA (LINK-IN-BIO) -->
+        <section class="space-y-3 mb-8">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400 px-1">Tautan &amp; Sosial Media</h2>
+
+            <!-- TikTok -->
+            <a href="https://www.tiktok.com" target="_blank" rel="noopener noreferrer" 
+               class="group block w-full p-4 rounded-2xl glass-card hover:border-cyan-400/60 transition-all duration-300 hover:-translate-y-0.5 hover:neon-glow-cyan">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-zinc-900 border border-zinc-800 group-hover:border-cyan-400/50 flex items-center justify-center text-xl text-white transition">
+                            <i class="fa-brands fa-tiktok group-hover:text-cyan-400 transition"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-bold text-sm sm:text-base text-white group-hover:text-cyan-300 transition">TikTok Official (@sysprogg)</h3>
+                            <p class="text-xs text-zinc-400">Klip riff harian &amp; siaran langsung musik</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-zinc-500 group-hover:text-cyan-400 transition"></i>
+                </div>
+            </a>
+
+            <!-- YouTube -->
+            <a href="https://www.youtube.com" target="_blank" rel="noopener noreferrer" 
+               class="group block w-full p-4 rounded-2xl glass-card hover:border-rose-500/60 transition-all duration-300 hover:-translate-y-0.5">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-zinc-900 border border-zinc-800 group-hover:border-rose-500/50 flex items-center justify-center text-xl text-rose-500 transition">
+                            <i class="fa-brands fa-youtube"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-bold text-sm sm:text-base text-white group-hover:text-rose-300 transition">YouTube — Full Guitar Covers &amp; Tabs</h3>
+                            <p class="text-xs text-zinc-400">Tutorial tone, review gear &amp; backing track</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-zinc-500 group-hover:text-rose-400 transition"></i>
+                </div>
+            </a>
+
+            <!-- Instagram -->
+            <a href="https://www.instagram.com" target="_blank" rel="noopener noreferrer" 
+               class="group block w-full p-4 rounded-2xl glass-card hover:border-purple-500/60 transition-all duration-300 hover:-translate-y-0.5 hover:neon-glow-purple">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-11 h-11 rounded-xl bg-zinc-900 border border-zinc-800 group-hover:border-purple-500/50 flex items-center justify-center text-xl text-purple-400 transition">
+                            <i class="fa-brands fa-instagram"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-display font-bold text-sm sm:text-base text-white group-hover:text-purple-300 transition">Instagram Reels &amp; Collab</h3>
+                            <p class="text-xs text-zinc-400">DM untuk sesi rekaman jarak jauh / endorsement</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-arrow-up-right-from-square text-zinc-500 group-hover:text-purple-400 transition"></i>
+                </div>
+            </a>
+
+            <!-- Tombol Spesial: Traktir Kopi / Saweria -->
+            <button onclick="openSupportModal()" 
+               class="group w-full p-4 rounded-2xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-purple-600 p-[1.5px] transition-all duration-300 hover:-translate-y-0.5 shadow-lg shadow-purple-500/20 active:scale-[0.99]">
+                <div class="w-full h-full bg-[#111116] group-hover:bg-[#15151d] rounded-[14px] p-3.5 flex items-center justify-between transition">
+                    <div class="flex items-center gap-3.5 text-left">
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-amber-400/20 to-orange-500/20 border border-amber-400/40 flex items-center justify-center text-xl text-amber-400">
+                            <i class="fa-solid fa-mug-hot"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="font-display font-bold text-sm sm:text-base text-white">Traktir Kopi &amp; Senar Baru</h3>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300">SAWERIA</span>
+                            </div>
+                            <p class="text-xs text-zinc-400">Dukung live stream &amp; kirim pesan request prioritas</p>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-heart text-rose-400 group-hover:scale-125 transition"></i>
+                </div>
+            </button>
+        </section>
+
+        <!-- Footer -->
+        <footer class="text-center text-xs text-zinc-500">
+            <p>© 2026 <span id="footerName">Mino</span> • Dibuat untuk Musisi &amp; Live Creator</p>
+        </footer>
+    </main>
+
+    <!-- TOAST NOTIFIKASI (Pengganti alert) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300">
+        <div class="px-4 py-2.5 rounded-full bg-zinc-900/95 border border-cyan-500/50 text-xs sm:text-sm font-medium text-cyan-200 shadow-2xl flex items-center gap-2 backdrop-blur-md">
+            <i class="fa-solid fa-circle-check text-cyan-400"></i>
+            <span id="toastMessage">Link berhasil disalin!</span>
+        </div>
+    </div>
+
+    <!-- MODAL 1: SIMULASI DUKUNGAN / SAWERIA -->
+    <div id="supportModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-card border border-zinc-700/80 rounded-3xl max-w-md w-full p-6 relative animate-[fadeIn_0.2s_ease-out]">
+            <button onclick="closeSupportModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-11 h-11 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 text-xl">
+                    <i class="fa-solid fa-mug-hot"></i>
+                </div>
+                <div>
+                    <h3 class="font-display text-lg font-bold text-white">Traktir Kopi / Saweria</h3>
+                    <p class="text-xs text-zinc-400">Pesanmu akan muncul saat sesi TikTok Live!</p>
+                </div>
+            </div>
+
+            <form onsubmit="submitSupport(event)" class="space-y-4">
+                <!-- Pilihan Nominal Cepat -->
+                <div>
+                    <label class="block text-xs font-medium text-zinc-300 mb-2">Pilih Paket Dukungan</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="selectAmount(15000, this)" class="amount-btn py-2 px-2 rounded-xl bg-cyan-500/20 border border-cyan-400 text-cyan-200 text-xs font-bold transition">
+                            ☕ Rp 15rb
+                        </button>
+                        <button type="button" onclick="selectAmount(35000, this)" class="amount-btn py-2 px-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-600 text-xs font-bold transition">
+                            🎸 Rp 35rb
+                        </button>
+                        <button type="button" onclick="selectAmount(75000, this)" class="amount-btn py-2 px-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:border-zinc-600 text-xs font-bold transition">
+                            ⚡ Rp 75rb
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-300 mb-1">Nama Pengirim</label>
+                    <input type="text" id="supporterName" required placeholder="Contoh: Budi Penikmat Blues" 
+                           class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-zinc-700 focus:border-cyan-400 focus:outline-none text-sm text-white">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-300 mb-1">Request Lagu / Pesan Dukungan</label>
+                    <textarea id="supporterMsg" rows="2" required placeholder="Bang, request intro Sweet Child O' Mine dong!" 
+                              class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/90 border border-zinc-700 focus:border-cyan-400 focus:outline-none text-sm text-white"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-purple-600 hover:opacity-95 text-white font-bold text-sm shadow-lg transition active:scale-[0.98]">
+                    Kirim Dukungan (<span id="selectedAmountLabel">Rp 15.000</span>)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: KUSTOMISASI PROFIL LANGSUNG -->
+    <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-card border border-zinc-700/80 rounded-3xl max-w-md w-full p-6 relative">
+            <button onclick="toggleEditModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white flex items-center justify-center transition">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <h3 class="font-display text-lg font-bold text-white mb-1">Kustomisasi Teks Profil</h3>
+            <p class="text-xs text-zinc-400 mb-4">Coba ubah nama atau bio untuk melihat tampilan profilmu secara langsung.</p>
+
+            <form onsubmit="saveProfileEdits(event)" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-300 mb-1">Nama Tampilan</label>
+                    <input type="text" id="editNameInput" value="Mino" required
+                           class="w-full px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-purple-400 focus:outline-none text-sm text-white">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-300 mb-1">Username</label>
+                    <input type="text" id="editUsernameInput" value="@mino.guitar" required
+                           class="w-full px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-purple-400 focus:outline-none text-sm text-white">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-300 mb-1">Bio Singkat</label>
+                    <textarea id="editBioInput" rows="3" required
+                              class="w-full px-3.5 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-purple-400 focus:outline-none text-sm text-white">Electric Guitarist | Live Sessions & Tone Explorations 🎸✨ Request lagu & ngobrolin gear tiap malam!</textarea>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="button" onclick="toggleEditModal()" class="w-1/2 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold transition">
+                        Batal
+                    </button>
+                    <button type="submit" class="w-1/2 py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-cyan-500 text-white text-xs font-bold transition">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT INTERAKTIF & WEB AUDIO GUITAR SYNTHESIZER -->
+    <script>
+        // ==========================================
+        // 1. WEB AUDIO API - SYNTHESIZER NADA GITAR
+        // ==========================================
+        let audioCtx = null;
+        let currentPlayingTrack = null;
+        let playbackTimers = [];
+
+        // Data melodi & progresi akor untuk 4 sampel riff gitar (frekuensi dalam Hz)
+        const tracksData = [
+            {
+                name: "Midnight Neon (Neo-Soul Riff)",
+                tempo: 260, // ms per langkah
+                type: "triangle",
+                filterFreq: 1600,
+                // Progresi arpeggio Am9 -> Dm9 -> G13
+                notes: [220.00, 261.63, 329.63, 392.00, 493.88, 392.00, 293.66, 349.23, 440.00, 523.25, 659.25, 587.33, 392.00, 493.88, 659.25, 493.88]
+            },
+            {
+                name: "Cyberpunk Overdrive Lead",
+                tempo: 170,
+                type: "sawtooth",
+                filterFreq: 2400,
+                // Riff cepat E Phrygian Dominant
+                notes: [164.81, 164.81, 174.61, 207.65, 220.00, 246.94, 261.63, 246.94, 220.00, 207.65, 174.61, 164.81, 329.63, 349.23, 415.30, 329.63]
+            },
+            {
+                name: "Hujan Senja (Ambient Loop)",
+                tempo: 360,
+                type: "sine",
+                filterFreq: 1200,
+                // Petikan ambient lembut Fmaj7 -> Em7
+                notes: [174.61, 261.63, 329.63, 440.00, 523.25, 440.00, 164.81, 246.94, 392.00, 493.88, 587.33, 493.88]
+            },
+            {
+                name: "Late Night Blues Pentatonic",
+                tempo: 220,
+                type: "sawtooth",
+                filterFreq: 1500,
+                // Lick A Minor Blues
+                notes: [220.00, 261.63, 293.66, 311.13, 329.63, 392.00, 440.00, 392.00, 329.63, 311.13, 293.66, 261.63, 220.00]
+            }
+        ];
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // Memainkan satu petikan nada gitar sintetis dengan envelope attack & decay
+        function playGuitarPluck(freq, durationSec, waveType, filterFreq) {
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const subOsc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            const gainNode = audioCtx.createGain();
+
+            // Oscillator utama + harmonik oktaf rendah tipis agar terdengar lebih "tebal"
+            osc.type = waveType;
+            osc.frequency.setValueAtTime(freq, now);
+
+            subOsc.type = 'triangle';
+            subOsc.frequency.setValueAtTime(freq * 0.5, now);
+
+            // Lowpass filter untuk simulasi karakter kabinet gitar
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(filterFreq, now);
+            filter.frequency.exponentialRampToValueAtTime(350, now + durationSec);
+
+            // Envelope petikan senar (Pluck)
+            gainNode.gain.setValueAtTime(0.001, now);
+            gainNode.gain.linearRampToValueAtTime(0.18, now + 0.02);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, now + durationSec);
+
+            osc.connect(filter);
+            subOsc.connect(filter);
+            filter.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            osc.start(now);
+            subOsc.start(now);
+            osc.stop(now + durationSec + 0.05);
+            subOsc.stop(now + durationSec + 0.05);
+        }
+
+        function stopAllTracks() {
+            playbackTimers.forEach(timer => clearTimeout(timer));
+            playbackTimers = [];
+
+            document.querySelectorAll('.track-card').forEach(card => {
+                card.classList.remove('playing', 'border-cyan-500/60', 'bg-zinc-900');
+                const btn = card.querySelector('.play-btn');
+                btn.innerHTML = '<i class="fa-solid fa-play text-xs ml-0.5"></i>';
+                btn.classList.remove('from-rose-500', 'to-orange-500');
+            });
+
+            currentPlayingTrack = null;
+        }
+
+        function toggleTrack(trackIndex) {
+            initAudioContext();
+
+            // Jika mengklik track yang sedang diputar, hentikan
+            if (currentPlayingTrack === trackIndex) {
+                stopAllTracks();
+                return;
+            }
+
+            // Hentikan track sebelumnya jika ada
+            stopAllTracks();
+            currentPlayingTrack = trackIndex;
+
+            const track = tracksData[trackIndex];
+            const card = document.querySelector(`.track-card[data-track="${trackIndex}"]`);
+            const btn = card.querySelector('.play-btn');
+
+            // Update tampilan kartu aktif
+            card.classList.add('playing', 'border-cyan-500/60', 'bg-zinc-900');
+            btn.innerHTML = '<i class="fa-solid fa-pause text-xs"></i>';
+
+            // Jadwalkan urutan nada
+            track.notes.forEach((freq, idx) => {
+                const timer = setTimeout(() => {
+                    if (currentPlayingTrack === trackIndex) {
+                        playGuitarPluck(freq, (track.tempo / 1000) * 1.4, track.type, track.filterFreq);
+                    }
+                }, idx * track.tempo);
+                playbackTimers.push(timer);
+            });
+
+            // Reset otomatis setelah melodi selesai
+            const endTimer = setTimeout(() => {
+                if (currentPlayingTrack === trackIndex) {
+                    stopAllTracks();
+                }
+            }, track.notes.length * track.tempo + 300);
+            playbackTimers.push(endTimer);
+        }
+
+        // ==========================================
+        // 2. GEAR ACCORDION INTERAKTIF
+        // ==========================================
+        function toggleGear(buttonEl) {
+            const parentItem = buttonEl.closest('.gear-item');
+            const isCurrentlyActive = parentItem.classList.contains('active');
+
+            // Tutup semua item lain agar rapi
+            document.querySelectorAll('.gear-item').forEach(item => {
+                item.classList.remove('active');
+            });
+
+            if (!isCurrentlyActive) {
+                parentItem.classList.add('active');
+            }
+        }
+
+        // ==========================================
+        // 3. PENGINGAT TIKTOK LIVE
+        // ==========================================
+        let isReminderSet = false;
+        function toggleReminder() {
+            isReminderSet = !isReminderSet;
+            const btn = document.getElementById('reminderBtn');
+            const icon = document.getElementById('reminderIcon');
+            const text = document.getElementById('reminderText');
+
+            if (isReminderSet) {
+                btn.classList.remove('from-cyan-500/20', 'to-purple-500/20', 'text-cyan-200');
+                btn.classList.add('bg-emerald-500/20', 'border-emerald-500/50', 'text-emerald-300');
+                icon.className = 'fa-solid fa-bell-ring';
+                text.textContent = 'Pengingat Aktif! Sampai Ketemu di Live';
+                showToast('Notifikasi jadwal TikTok Live diaktifkan!');
+            } else {
+                btn.classList.add('from-cyan-500/20', 'to-purple-500/20', 'text-cyan-200');
+                btn.classList.remove('bg-emerald-500/20', 'border-emerald-500/50', 'text-emerald-300');
+                icon.className = 'fa-regular fa-bell';
+                text.textContent = 'Ingatkan Saya Saat Mulai Live';
+                showToast('Pengingat jadwal live dimatikan.');
+            }
+        }
+
+        // ==========================================
+        // 4. SALIN LINK & TOAST NOTIFIKASI
+        // ==========================================
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMessage');
+            toastMsg.textContent = message;
+
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 2800);
+        }
+
+        function copyBioLink() {
+            const dummyUrl = window.location.href;
+            const tempInput = document.createElement('input');
+            tempInput.value = dummyUrl;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            const copyText = document.getElementById('copyBtnText');
+            copyText.textContent = 'Tersalin!';
+            showToast('Tautan profil berhasil disalin ke clipboard!');
+
+            setTimeout(() => {
+                copyText.textContent = 'Salin Link';
+            }, 2000);
+        }
+
+        // ==========================================
+        // 5. MODAL DUKUNGAN (SAWERIA)
+        // ==========================================
+        let selectedAmount = 15000;
+
+        function openSupportModal() {
+            const modal = document.getElementById('supportModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSupportModal() {
+            const modal = document.getElementById('supportModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function selectAmount(amount, btnEl) {
+            selectedAmount = amount;
+            document.getElementById('selectedAmountLabel').textContent = 'Rp ' + amount.toLocaleString('id-ID');
+
+            document.querySelectorAll('.amount-btn').forEach(btn => {
+                btn.classList.remove('bg-cyan-500/20', 'border-cyan-400', 'text-cyan-200');
+                btn.classList.add('bg-zinc-900', 'border-zinc-800', 'text-zinc-300');
+            });
+
+            btnEl.classList.remove('bg-zinc-900', 'border-zinc-800', 'text-zinc-300');
+            btnEl.classList.add('bg-cyan-500/20', 'border-cyan-400', 'text-cyan-200');
+        }
+
+        function submitSupport(event) {
+            event.preventDefault();
+            const name = document.getElementById('supporterName').value.trim();
+            closeSupportModal();
+            event.target.reset();
+            showToast(`Terima kasih ${name}! Dukungan Rp ${selectedAmount.toLocaleString('id-ID')} terkirim 🎸`);
+        }
+
+        // ==========================================
+        // 6. MODAL KUSTOMISASI PROFIL
+        // ==========================================
+        function toggleEditModal() {
+            const modal = document.getElementById('editModal');
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function saveProfileEdits(event) {
+            event.preventDefault();
+            const newName = document.getElementById('editNameInput').value.trim();
+            const newUsername = document.getElementById('editUsernameInput').value.trim();
+            const newBio = document.getElementById('editBioInput').value.trim();
+
+            if (newName) {
+                document.getElementById('displayName').textContent = newName;
+                document.getElementById('footerName').textContent = newName;
+            }
+            if (newUsername) {
+                document.getElementById('displayUsername').textContent = newUsername.startsWith('@') ? newUsername : '@' + newUsername;
+            }
+            if (newBio) {
+                document.getElementById('displayBio').textContent = newBio;
+            }
+
+            toggleEditModal();
+            showToast('Profil berhasil diperbarui!');
+        }
+    </script>
+</body>
+</html>
